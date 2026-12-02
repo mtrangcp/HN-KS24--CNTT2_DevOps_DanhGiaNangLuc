@@ -1,0 +1,32 @@
+name: ShopLite CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: ./gradlew --no-daemon test
+      - run: ./gradlew --no-daemon bootJar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shoplite-build
+          path: app/build/libs/shoplite.jar
+          if-no-files-found: error
