@@ -37,11 +37,13 @@ Các mục 4.1 và 4.2 trong lần làm việc này có AI hỗ trợ và đư�
 
 Test phải thành công trước khi đẩy image. Workflow phát hành cả tag triển khai và `latest`, đồng thời truyền tên tag vào `APP_VERSION` để kiểm tra qua `/api/version`.
 
+Các lượt `deploy-3` và `deploy-4` vẫn gặp lỗi khi đẩy bằng Docker CLI dù GitHub xác nhận PAT thuộc tài khoản `mtrangcp` và có quyền `write:packages`. Lượt `deploy-5` đã tạo package và đẩy được tag triển khai bằng Skopeo. Bước gắn `latest` sau đó bị từ chối vì đọc image từ package riêng tư mà thiếu thông tin đăng nhập nguồn. Workflow được sửa để đẩy cả hai tag từ image vừa build. Kiểm tra qua `gh run view 46796648790 --log`.
+
 ### Kết quả kiểm chứng
 
 - Hai script Intern đều chạy thành công hai lần liên tiếp. Nginx trả nội dung ShopLite ở cổng 8083 và mount ở chế độ chỉ đọc. PostgreSQL truy vấn được bằng cơ sở dữ liệu và user `baocao`.
 - Gradle chạy 3 test thành công. CI trên commit `a804d08` tạo artifact `shoplite-build`.
-- GitHub Actions đã build Dockerfile nhiều giai đoạn. Trên máy local, kiểm chứng runtime bằng JAR do Gradle tạo và cùng cấu hình JRE. Image kiểm chứng khoảng 118 MB, chạy với UID 1001, health `UP` với H2 và `/api/version` trả `deploy-2` khi build với giá trị này.
+- Dockerfile nhiều giai đoạn build thành công trên GitHub Actions và Docker Desktop. Docker báo kích thước image khoảng 118 MB qua `docker image inspect`. Container chạy với UID 1001, health `UP` với H2 và `/api/version` trả `deploy-4` khi build với giá trị này.
 - Compose ở thư mục gốc được kiểm chứng bằng image runtime với tên cơ sở dữ liệu, user, mật khẩu và cổng khác giá trị mẫu. Health báo PostgreSQL `UP`, tạo sản phẩm trả 201 và sản phẩm vẫn còn sau `docker compose down` rồi `up`.
 - Junior khởi động từ volume mới bằng image kiểm chứng. PostgreSQL và API đều `healthy`. Qua cổng 8090, `/api/products` trả 200 và health báo cả ứng dụng lẫn PostgreSQL `UP`. API có 0 lần khởi động lại và giới hạn 512 MiB.
 

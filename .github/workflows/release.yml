@@ -54,7 +54,7 @@ jobs:
           skopeo copy --dest-authfile "$auth_dir/auth.json" \
             "docker-daemon:${IMAGE}:${RELEASE_TAG}" "docker://${IMAGE}:${RELEASE_TAG}"
           skopeo copy --dest-authfile "$auth_dir/auth.json" \
-            "docker://${IMAGE}:${RELEASE_TAG}" "docker://${IMAGE}:latest"
+            "docker-daemon:${IMAGE}:${RELEASE_TAG}" "docker://${IMAGE}:latest"
 
       - name: Diagnose GHCR access
         if: failure() && steps.publish.conclusion == 'failure'
