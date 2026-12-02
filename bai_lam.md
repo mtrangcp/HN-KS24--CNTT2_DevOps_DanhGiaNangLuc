@@ -3,7 +3,7 @@
 Họ tên:
 Mã sinh viên:
 Lớp:
-Repository:
+Repository: https://github.com/mtrangcp/HN-KS24--CNTT2_DevOps_DanhGiaNangLuc
 
 ## Pha 1 (không dùng AI) – tự đánh dấu phần đã push trước mốc 1
 
@@ -33,8 +33,17 @@ Các mục 4.1 và 4.2 trong lần làm việc này có AI hỗ trợ và đư�
 | Bước test không tìm thấy Gradle Wrapper. | Wrapper nằm trong thư mục `app`. | Đặt thư mục làm việc của bước Test là `app`. | Xem bước Test bằng `gh run view --log`. |
 | Build không tìm được Dockerfile. | Đường dẫn trong workflow trỏ vào gốc repo. | Dùng context `./app` và file `./app/Dockerfile`. | Xem bước Build and push bằng `gh run view --log`. |
 | GHCR có thể từ chối ghi package hoặc tên image. | Workflow thiếu quyền ghi package tường minh và chưa chuẩn hóa chủ sở hữu. | Cấp `packages: write`, dùng `GITHUB_TOKEN` và đổi tên chủ sở hữu thành chữ thường. | `docker pull ghcr.io/mtrangcp/shoplite-api:deploy-1` |
+| `deploy-1` báo HTTP 403 khi Buildx lấy token. `deploy-2` báo `error from registry: denied` khi chạy `docker push`. | Cả hai lượt đã qua test, build và đăng nhập. GHCR từ chối quyền ghi image trong bước push. | Thử Docker CLI và bổ sung secret tùy chọn `GHCR_TOKEN` để chủ repo có thể dùng PAT classic có quyền `write:packages`. Workflow dùng `GITHUB_TOKEN` nếu chưa cấu hình secret. | `gh run view 46793623406 --log-failed` và `gh run view 46793967552 --log-failed` |
 
 Test phải thành công trước khi đẩy image. Workflow phát hành cả tag triển khai và `latest`, đồng thời truyền tên tag vào `APP_VERSION` để kiểm tra qua `/api/version`.
+
+### Kết quả kiểm chứng
+
+- Hai script Intern đều chạy thành công hai lần liên tiếp. Nginx trả nội dung ShopLite ở cổng 8083 và mount ở chế độ chỉ đọc. PostgreSQL truy vấn được bằng cơ sở dữ liệu và user `baocao`.
+- Gradle chạy 3 test thành công. CI trên commit `a804d08` tạo artifact `shoplite-build`.
+- GitHub Actions đã build Dockerfile nhiều giai đoạn. Trên máy local, kiểm chứng runtime bằng JAR do Gradle tạo và cùng cấu hình JRE. Image kiểm chứng khoảng 118 MB, chạy với UID 1001, health `UP` với H2 và `/api/version` trả `deploy-2` khi build với giá trị này.
+- Compose ở thư mục gốc được kiểm chứng bằng image runtime với tên cơ sở dữ liệu, user, mật khẩu và cổng khác giá trị mẫu. Health báo PostgreSQL `UP`, tạo sản phẩm trả 201 và sản phẩm vẫn còn sau `docker compose down` rồi `up`.
+- Junior khởi động từ volume mới bằng image kiểm chứng. PostgreSQL và API đều `healthy`. Qua cổng 8090, `/api/products` trả 200 và health báo cả ứng dụng lẫn PostgreSQL `UP`. API có 0 lần khởi động lại và giới hạn 512 MiB.
 
 ### Nhật ký dùng AI
 
@@ -43,3 +52,4 @@ Test phải thành công trước khi đẩy image. Workflow phát hành cả ta
 | 1 | Đọc đề 03 và hoàn thành các mục còn dang dở. | Gợi ý merge giữ hai dòng changelog, revert commit tắt test, bỏ theo dõi cấu hình rồi gắn tag. AI thực hiện các thay đổi Git. | Giữ lịch sử làm bài có AI hỗ trợ. Các ô Pha 1 để trống. |
 | 2 | Hoàn thành phần chạy container, đóng gói và CI. | AI viết script chạy lại được, Dockerfile nhiều giai đoạn, Compose nhận biến từ `.env` và CI có cache, test, artifact. | Chọn UID 1001 trong ảnh chạy và dùng volume có tên để giữ dữ liệu PostgreSQL. |
 | 3 | Sửa Junior, phát hành và xem xét cách xử lý Yarn. | AI sửa đường dẫn, mạng, cổng, healthcheck và workflow GHCR. | Giữ các bản sửa Junior. Bỏ phương án sửa `.devcontainer` vì Docker Linux tại máy đã chạy được và đề quy định giữ cấu hình này. |
+| 4 | Kiểm chứng bài trên Windows và GitHub Actions. | AI sửa cách truyền đường dẫn volume trong Git Bash, kiểm tra CI và thử lại bước push GHCR bằng Docker CLI. | Giữ cách truyền đường dẫn đã được kiểm chứng. Ghi lại hai lượt release bị từ chối thay vì đánh dấu phát hành thành công. |
