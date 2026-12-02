@@ -38,6 +38,7 @@ jobs:
           password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Build and push
+        id: publish
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           RELEASE_TAG: ${{ github.ref_name }}
@@ -49,3 +50,37 @@ jobs:
             --tag "${IMAGE}:latest" ./app
           docker push "${IMAGE}:${RELEASE_TAG}"
           docker push "${IMAGE}:latest"
+
+      - name: Diagnose GHCR access
+        if: failure() && steps.publish.conclusion == 'failure'
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [[ -z "$GHCR_TOKEN" ]]; then
+            echo "GHCR_TOKEN is unavailable to this run."
+            exit 0
+          fi
+          headers=$(mktemp)
+          body=$(mktemp)
+          api_status=$(curl --silent --show-error --max-time 15 \
+            --dump-header "$headers" --output "$body" --write-out '%{http_code}' \
+            --oauth2-bearer "$GHCR_TOKEN" "${GITHUB_API_URL}/user")
+          echo "GitHub token identity endpoint HTTP $api_status"
+          if [[ "$api_status" == 200 ]]; then
+            jq -r '"Token account " + .login' "$body"
+            grep -i '^x-oauth-scopes:' "$headers" || true
+          fi
+          package_status=$(curl --silent --show-error --max-time 15 \
+            --output "$body" --write-out '%{http_code}' \
+            --oauth2-bearer "$GHCR_TOKEN" \
+            "${GITHUB_API_URL}/user/packages/container/shoplite-api")
+          echo "GitHub Packages API HTTP $package_status"
+          registry_status=$(curl --silent --show-error --max-time 15 \
+            --output /dev/null --write-out '%{http_code}' \
+            --user "${OWNER}:${GHCR_TOKEN}" --get \
+            --data-urlencode 'service=ghcr.io' \
+            --data-urlencode "scope=repository:${OWNER,,}/shoplite-api:pull,push" \
+            'https://ghcr.io/token')
+          echo "GHCR push authorization endpoint HTTP $registry_status"
+          rm -f "$headers" "$body"
