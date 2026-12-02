@@ -39,6 +39,8 @@ Test phải thành công trước khi đẩy image. Workflow phát hành cả ta
 
 Các lượt `deploy-3` và `deploy-4` vẫn gặp lỗi khi đẩy bằng Docker CLI dù GitHub xác nhận PAT thuộc tài khoản `mtrangcp` và có quyền `write:packages`. Lượt `deploy-5` đã tạo package và đẩy được tag triển khai bằng Skopeo. Bước gắn `latest` sau đó bị từ chối vì đọc image từ package riêng tư mà thiếu thông tin đăng nhập nguồn. Workflow được sửa để đẩy cả hai tag từ image vừa build. Kiểm tra qua `gh run view 46796648790 --log`.
 
+[Lượt phát hành deploy-6](https://github.com/mtrangcp/HN-KS24--CNTT2_DevOps_DanhGiaNangLuc/actions/runs/46796923848) đã chạy xanh và đẩy hai tag `deploy-6` và `latest` lên `ghcr.io/mtrangcp/shoplite-api`.
+
 ### Kết quả kiểm chứng
 
 - Hai script Intern đều chạy thành công hai lần liên tiếp. Nginx trả nội dung ShopLite ở cổng 8083 và mount ở chế độ chỉ đọc. PostgreSQL truy vấn được bằng cơ sở dữ liệu và user `baocao`.
@@ -55,3 +57,4 @@ Các lượt `deploy-3` và `deploy-4` vẫn gặp lỗi khi đẩy bằng Docke
 | 2 | Hoàn thành phần chạy container, đóng gói và CI. | AI viết script chạy lại được, Dockerfile nhiều giai đoạn, Compose nhận biến từ `.env` và CI có cache, test, artifact. | Chọn UID 1001 trong ảnh chạy và dùng volume có tên để giữ dữ liệu PostgreSQL. |
 | 3 | Sửa Junior, phát hành và xem xét cách xử lý Yarn. | AI sửa đường dẫn, mạng, cổng, healthcheck và workflow GHCR. | Giữ các bản sửa Junior. Bỏ phương án sửa `.devcontainer` vì Docker Linux tại máy đã chạy được và đề quy định giữ cấu hình này. |
 | 4 | Kiểm chứng bài trên Windows và GitHub Actions. | AI sửa cách truyền đường dẫn volume trong Git Bash, kiểm tra CI và thử lại bước push GHCR bằng Docker CLI. | Giữ cách truyền đường dẫn đã được kiểm chứng. Ghi lại hai lượt release bị từ chối thay vì đánh dấu phát hành thành công. |
+| 5 | Chạy lại pipeline sau khi cấu hình secret. | AI xác minh tài khoản và scope trong Actions, thử Skopeo và sửa nguồn của bước gắn `latest`. | Giữ Skopeo vì đã đẩy được cả hai tag trong lượt `deploy-6`. |
